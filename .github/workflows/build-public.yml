@@ -162,6 +162,13 @@ jobs:
             KERNEL_PROVIDER=${{ matrix.kernel_provider }} bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml linux
           '
 
+      - name: Capture kernel version
+        id: kernel-version
+        run: |
+          version=$(docker exec "$CONTAINER_NAME" \
+            make -s --no-print-directory -C components_lsdk2412/linux/linux kernelversion)
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
       - name: Build root filesystem
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
@@ -207,7 +214,7 @@ jobs:
       - name: Create Debian release package
         id: release-package
         env:
-          RELEASE_PACKAGE_NAME: debian-bookworm-6.6.52_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-${{ matrix.kernel_provider }}-${{ steps.short-sha.outputs.value }}-release
+          RELEASE_PACKAGE_NAME: debian-bookworm-${{ steps.kernel-version.outputs.value }}_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-${{ matrix.kernel_provider }}-${{ steps.short-sha.outputs.value }}-release
         run: |
           docker exec --env RELEASE_PACKAGE_NAME "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
