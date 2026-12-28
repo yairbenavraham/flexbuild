@@ -11,6 +11,7 @@
 #  - DART-MX95 4GB:  lpddr5_4gb_6400mbps_train_timing
 #  - DART-MX95 8GB:  lpddr5_8gb_6400mbps_train_timing
 #  - DART-MX95 16GB: lpddr5_16gb_6400mbps_train_timing
+#  - DART-MX95 V2.0 8GB: lpddr5_8gb_4266mbps_train_timing
 OEI_DDR_CONFIG ?= "lpddr5_8gb_6400mbps_train_timing"
 
 oei imx-oei:
@@ -19,6 +20,7 @@ oei imx-oei:
 		$(call fbprint_b,"imx-oei") && \
 		$(call repo-mngr,fetch,oei,bsp) \
 	fi && \
+	"$(FBDIR)/tools/sync_pinned_repo" "$(BSPDIR)/oei" $(repo_oei_commit) && \
         if [ ! -d $(PKGDIR)/apps/utils/cortexm_toolchain_cross/bin ]; then \
                 bld cortexm_toolchain_cross -r $(DISTROTYPE):$(DISTROVARIANT) -a $(DESTARCH); \
         fi && \

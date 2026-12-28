@@ -26,9 +26,6 @@ define imx_mkimage_target
 	cd $(BSPDIR) && wget -q $(repo_seco_bin_url) -O imx-seco.bin && chmod +x imx-seco.bin && \
 	./imx-seco.bin --auto-accept && mv `basename -s .bin $(repo_seco_bin_url)` imx-seco && rm -f imx-seco.bin; \
     fi && \
-    if [ ! -d $(BSPDIR)/oei/build/ ]; then \
-	bld -m $(MACHINE) oei; \
-    fi && \
     if [ ! -d $(BSPDIR)/fw_ele ]; then \
 	cd $(BSPDIR) && wget -q $(repo_fw_ele_bin_url) -O fw_ele.bin && chmod +x fw_ele.bin && \
 	./fw_ele.bin --auto-accept && mv `basename -s .bin $(repo_fw_ele_bin_url)` fw_ele && rm -f fw_ele.bin; \
@@ -88,9 +85,10 @@ define imx_mkimage_target
 	   $(BSPDIR)/imx_mkimage/iMX93/m33_image.bin; \
     elif echo $1 | grep -qE ^imx95; then \
 	SOC=iMX95; SOC_FAMILY=iMX95; target=$${IMX_MKIMAGE_TARGET:-flash_singleboot}; \
+	bld -m $(MACHINE) oei || exit 1; \
 	cp $(BSPDIR)/fw_ele/mx95b0-ahab-container.img $(BSPDIR)/imx_mkimage/iMX95; \
-	cp $(BSPDIR)/oei/build/mx95-var-dart/tcm/oei-m33-tcm.bin $(BSPDIR)/imx_mkimage/iMX95; \
-	cp $(BSPDIR)/oei/build/mx95-var-dart/ddr/oei-m33-ddr.bin $(BSPDIR)/imx_mkimage/iMX95; \
+	cp $(BSPDIR)/oei/build/mx95-var-dart/tcm/oei-m33-tcm.bin $(BSPDIR)/imx_mkimage/iMX95 && \
+	cp $(BSPDIR)/oei/build/mx95-var-dart/ddr/oei-m33-ddr.bin $(BSPDIR)/imx_mkimage/iMX95 || exit 1; \
 	cp $(BSPDIR)/sm/build/dart-mx95/m33_image.bin $(BSPDIR)/imx_mkimage/iMX95; \
     fi && \
     cp -f $(BSPDIR)/firmware-imx/firmware/ddr/synopsys/*.bin $(BSPDIR)/imx_mkimage/$$SOC_FAMILY; \

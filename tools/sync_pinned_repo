@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Select the configured revision while preserving local source changes.
+set -euo pipefail
+repo=$1
+revision=${2:-}
+[ -n "$revision" ] || exit 0
+cd "$repo"
+exec 9>"$(git rev-parse --git-path flexbuild-revision.lock)"
+flock 9
+if ! git cat-file -e "$revision^{commit}" 2>/dev/null; then
+    git fetch origin "$revision"
+fi
+[ "$(git rev-parse HEAD)" != "$(git rev-parse "$revision^{commit}")" ] || exit 0
+if ! git diff --quiet || ! git diff --cached --quiet; then
+    printf 'Cannot update %s to %s with local source changes. Commit or stash them first.\n' "$repo" "$revision" >&2
+    exit 1
+fi
+git checkout --detach "$revision"

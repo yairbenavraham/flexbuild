@@ -98,6 +98,19 @@ Most used example with separate command:
  bld host-dep                    # automatically install the depended deb packages on host
 ```
 
+### DART-MX95 V2.0 on Sonata-Board
+
+After setting up FlexBuild, run this inside the Debian build container to
+build a desktop recovery image for the 8 GB DART-MX95 V2.0.
+
+```sh
+OEI_DDR_CONFIG=lpddr5_8gb_4266mbps_train_timing \
+    var_build_image imx95-var-dart debian:desktop "uboot linux"
+```
+
+See [src/bsp/oei.mk](src/bsp/oei.mk) for the default timing.
+Each hardware revision needs its own boot image.
+
 ## Variscite UUU installer
 
 To build both the recovery SD image and the UUU installer, pass `--uuu` to
@@ -158,8 +171,8 @@ contains the recovery image and its block map, with the UUU files under
 
 ## More info
 ------------
-Please refer to https://nxp.com/nxpdebian for more information about NXP Debian Linux SDK Distribution for i.MX and Layerscape.
-[i.MX Debian Linux SDK User's Guide](https://nxp.com/docs/en/user-guide/UG10155.pdf).
-[Layerscape Debian Linux SDK User's Guide](https://nxp.com/docs/en/user-guide/UG10143.pdf).
+- [NXP Debian Linux SDK for i.MX and Layerscape](https://www.nxp.com/nxpdebian)
+- [i.MX Debian Linux SDK User Guide, release 24.12](https://www.nxp.com/docs/en/user-guide/UG10155-Debian-24.12.pdf)
+- [Layerscape Debian Linux SDK User Guide, release 24.12](https://www.nxp.com/webapp/Download?appType=license&colCode=UG10143-DEBIAN2412) (NXP account required)
 
 [flexbuild_usage](docs/flexbuild_usage.md), [build_and_deploy_distro](docs/build_and_deploy_distro.md), [nxp_linux_sdk](docs/nxp_linux_sdk.md) for detailed information.
