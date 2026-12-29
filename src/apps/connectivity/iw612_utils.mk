@@ -12,9 +12,13 @@ iw612_utils:
 	$(call fbprint_b,"iw612_utils") && \
 	$(call repo-mngr,fetch,meta_variscite_bsp_imx) && \
 	$(call repo-mngr,fetch,meta_variscite_bsp_common) && \
+	"$(FBDIR)/tools/sync_pinned_repo" "$(PKGDIR)/meta_variscite_bsp_imx" $(repo_meta_variscite_bsp_imx_commit) && \
+	"$(FBDIR)/tools/sync_pinned_repo" "$(PKGDIR)/meta_variscite_bsp_common" $(repo_meta_variscite_bsp_common_commit) && \
 	IW612_DIR="$(PKGDIR)/meta_variscite_bsp_imx/recipes-connectivity/iw612-utils/iw612-utils/" && \
-	mkdir -p $(FBOUTDIR)/bsp/iw612_firmware/lib/firmware/nxp && \
-	cp -Prf $(PKGDIR)/meta_variscite_bsp_common/recipes-connectivity/iw612-utils/iw612-utils/var_wifi_mod_para.conf $(FBOUTDIR)/bsp/iw612_firmware/lib/firmware/nxp/ && \
+	IW612_FW_DIR="$(FBOUTDIR)/bsp/iw612_firmware/lib/firmware/nxp" && \
+	install -d "$$IW612_FW_DIR" && \
+	install -m 0644 $(PKGDIR)/meta_variscite_bsp_common/recipes-bsp/firmware-imx/firmware-nxp-wifi/var_wifi_mod_para.conf "$$IW612_FW_DIR/wifi_mod_para.conf" && \
+	ln -sfn wifi_mod_para.conf "$$IW612_FW_DIR/var_wifi_mod_para.conf" && \
 	install -d $(DESTDIR)/etc/bluetooth/variscite-bt.d && \
 	install -d $(DESTDIR)/etc/openthread/variscite-ot.d && \
 	install -d $(DESTDIR)/etc/wifi/variscite-wifi.d && \
