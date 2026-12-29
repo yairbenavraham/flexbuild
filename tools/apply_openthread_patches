@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Record the applied tree so changes to the patch series can be reconciled.
+set -euo pipefail
+patch_dir=$1
+exec 9>"$(git rev-parse --git-path flexbuild-patches.lock)"
+flock 9
+patch_tmp=$(mktemp -d)
+trap 'rm -rf "$patch_tmp"' EXIT
+export GIT_INDEX_FILE="$patch_tmp/index"
+git read-tree HEAD
+for patch in "$patch_dir/"*.patch; do
+    git apply --cached "$patch"
+done
+new_tree=$(git write-tree)
+old_tree=$(git rev-parse "HEAD^{tree}")
+if [ -s .patchdone ]; then
+    old_tree=$(cat .patchdone)
+    git cat-file -e "$old_tree^{tree}"
+elif [ -f .patchdone ]; then
+    # The legacy marker was empty. Reconstruct the former patch series.
+    git read-tree HEAD
+    for patch in "$patch_dir/"*.patch "$patch_dir/"*.retired; do
+        printf '%s\n' "$patch"
+    done | sort > "$patch_tmp/series"
+    while IFS= read -r patch; do
+        git apply --cached "$patch"
+    done < "$patch_tmp/series"
+    old_tree=$(git write-tree)
+fi
+if [ "$old_tree" != "$new_tree" ]; then
+    git diff --binary "$old_tree" "$new_tree" > "$patch_tmp/update.patch"
+    if git apply --check "$patch_tmp/update.patch"; then
+        git apply "$patch_tmp/update.patch"
+    else
+        # Recover if the previous run applied the patch before writing its marker.
+        git apply --reverse --check "$patch_tmp/update.patch"
+    fi
+fi
+printf '%s\n' "$new_tree" > .patchdone.new
+mv .patchdone.new .patchdone

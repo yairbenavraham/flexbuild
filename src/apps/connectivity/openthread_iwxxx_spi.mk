@@ -13,19 +13,7 @@ openthread_iwxxx_spi:
 	SOURCE="$(PKGDIR)/apps/connectivity/openthread_iwxxx_spi" && \
 	mkdir -p $$SOURCE && \
 	cd $$SOURCE && \
-	if [ ! -f .patchdone ]; then \
-		( \
-			set -o pipefail; \
-			patch_tmp=$$(mktemp -d) || exit 1; \
-			trap 'rm -rf "$$patch_tmp"' EXIT; \
-			export GIT_INDEX_FILE="$$patch_tmp/index"; \
-			git read-tree HEAD || exit 1; \
-			for patch in "$(FBDIR)/patch/openthread_iwxxx_spi/"*.patch; do \
-				git apply --cached "$$patch" || exit 1; \
-			done; \
-			git diff --cached --binary HEAD | git apply; \
-		) && touch .patchdone; \
-	fi && \
+	"$(FBDIR)/tools/apply_openthread_patches" "$(FBDIR)/patch/openthread_iwxxx_spi" && \
 	export CC="$(CROSS_COMPILE)gcc --sysroot=$(RFSDIR)" && \
 	export CXX="$(CROSS_COMPILE)g++ --sysroot=$(RFSDIR)" && \
 	OT_OPT=" \
