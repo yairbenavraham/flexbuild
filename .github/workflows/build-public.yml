@@ -35,13 +35,13 @@ jobs:
       # GitHub-hosted runners expose additional space under /mnt.
       # Replace the default workspace with a symlink to gain ~30 GB.
       - name: Setup workspace on GitHub-hosted runner using /mnt with more storage
-        if: "!contains(runner.labels, 'self-hosted')"
+        if: runner.environment == 'github-hosted'
         run: |
           echo "Redirecting workspace to /mnt/work"
           sudo mkdir -p /mnt/work
           sudo rm -rf "$GITHUB_WORKSPACE"
           sudo ln -s /mnt/work "$GITHUB_WORKSPACE"
-          sudo chown -R $USER:$USER /mnt/work
+          sudo chown -R "$USER:$USER" /mnt/work
 
       - name: Refresh APT and install flexbuild deps
         run: |
@@ -54,7 +54,7 @@ jobs:
 
       - name: Capture short commit SHA
         id: short-sha
-        run: echo "value=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+        run: echo "value=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Register QEMU for arm64
         uses: docker/setup-qemu-action@v3
@@ -74,7 +74,6 @@ jobs:
       - name: Print build information
         run: |
           echo "Building ${{ matrix.machine }}:${{ matrix.rootfs }}"
-          echo "flexbuild reference: ${{ inputs['flexbuild-ref'] }}"
 
       ############################################################
       # Prepare Docker build environment
@@ -91,7 +90,7 @@ jobs:
       - name: Save container name to variable
         run: |
           . setup.env || true
-          echo "CONTAINER_NAME=fbdebian" >> $GITHUB_ENV
+          echo "CONTAINER_NAME=fbdebian" >> "$GITHUB_ENV"
 
       # Show current Docker state before launching the container
       - name: List images and containers pre-run
