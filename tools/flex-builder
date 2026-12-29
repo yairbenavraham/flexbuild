@@ -497,6 +497,10 @@ merge_bootpart_rfs() {
     cp -r $RFSDIR/boot/modules $RFSDIR/lib/modules
     rm -r $RFSDIR/boot/firmware $RFSDIR/boot/modules
 
+    if [[ $DISTROTYPE == debian || $DISTROTYPE == ubuntu ]] && [[ $DISTROVARIANT == server || $DISTROVARIANT == desktop ]]; then
+        record_debian_uboot_version || return
+    fi
+
     # Run simple post rootfs commands
     if [[ -n ${ROOTFS_POST_CMD:-} ]]; then
         eval "$ROOTFS_POST_CMD"
