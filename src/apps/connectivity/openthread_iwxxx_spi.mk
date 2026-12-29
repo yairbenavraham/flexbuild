@@ -14,7 +14,17 @@ openthread_iwxxx_spi:
 	mkdir -p $$SOURCE && \
 	cd $$SOURCE && \
 	if [ ! -f .patchdone ]; then \
-				git apply $(FBDIR)/patch/openthread_iwxxx_spi/*.patch && touch .patchdone; \
+		( \
+			set -o pipefail; \
+			patch_tmp=$$(mktemp -d) || exit 1; \
+			trap 'rm -rf "$$patch_tmp"' EXIT; \
+			export GIT_INDEX_FILE="$$patch_tmp/index"; \
+			git read-tree HEAD || exit 1; \
+			for patch in "$(FBDIR)/patch/openthread_iwxxx_spi/"*.patch; do \
+				git apply --cached "$$patch" || exit 1; \
+			done; \
+			git diff --cached --binary HEAD | git apply; \
+		) && touch .patchdone; \
 	fi && \
 	export CC="$(CROSS_COMPILE)gcc --sysroot=$(RFSDIR)" && \
 	export CXX="$(CROSS_COMPILE)g++ --sysroot=$(RFSDIR)" && \
@@ -79,6 +89,8 @@ openthread_iwxxx_spi:
 	cmake $$OT_OPT . -B build_$(DISTROTYPE)_$(ARCH) && \
 	ninja -j$(JOBS) -C build_$(DISTROTYPE)_$(ARCH) && \
 	cd $$SOURCE/build_$(DISTROTYPE)_$(ARCH)/src/posix/ && \
-	install ot-ctl $(DESTDIR)/usr/bin/ot-client-iwxxx-spi && \
-	install ot-daemon $(DESTDIR)/usr/bin/ot-daemon-iwxxx-spi && \
+	install ot-ctl $(DESTDIR)/usr/bin/ot-client-iwxxx && \
+	install ot-daemon $(DESTDIR)/usr/bin/ot-daemon-iwxxx && \
+	ln -sf ot-client-iwxxx $(DESTDIR)/usr/bin/ot-client-iwxxx-spi && \
+	ln -sf ot-daemon-iwxxx $(DESTDIR)/usr/bin/ot-daemon-iwxxx-spi && \
 	$(call fbprint_d,"openthread_iwxxx_spi") \
