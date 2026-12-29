@@ -53,9 +53,22 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Capture short commit SHA
-        id: short-sha
-        run: echo "value=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Capture build metadata
+        id: metadata
+        run: |
+          short_sha=$(git rev-parse --short HEAD)
+          printf 'short_sha=%s\n' "$short_sha" >> "$GITHUB_OUTPUT"
+          [[ "${{ matrix.machine }}" == imx95* ]] || exit 0
+
+          # Make expands OEI_DDR_CONFIG inside the recipe.
+          # shellcheck disable=SC2016
+          ddr_config=$(env -u OEI_DDR_CONFIG make -s --no-print-directory -f src/bsp/oei.mk \
+            --eval 'ci-print-oei-ddr: ; @printf "%s\n" $(OEI_DDR_CONFIG)' ci-print-oei-ddr)
+          if [[ ! "$ddr_config" =~ _([0-9]+)mbps_ ]]; then
+            printf 'Unable to read the DDR rate from OEI_DDR_CONFIG=%s\n' "$ddr_config" >&2
+            exit 1
+          fi
+          printf 'ddr_rate=%s\nddr_suffix=-ddr%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
 
       - name: Register QEMU for arm64
         uses: docker/setup-qemu-action@v3
@@ -73,8 +86,12 @@ jobs:
           df -h /mnt || echo "/mnt not mounted"
 
       - name: Print build information
+        env:
+          DDR_RATE: ${{ steps.metadata.outputs.ddr_rate }}
         run: |
-          echo "Building ${{ matrix.machine }}:${{ matrix.rootfs }}"
+          echo "Building ${{ matrix.machine }}:${{ matrix.rootfs }}${DDR_RATE:+ (DDR $DDR_RATE MT/s)}"
+          echo "FlexBuild ref: $GITHUB_REF_NAME"
+          echo "FlexBuild commit: $(git rev-parse HEAD)"
 
       ############################################################
       # Prepare Docker build environment
@@ -152,6 +169,13 @@ jobs:
             bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml linux
           '
 
+      - name: Capture kernel version
+        id: kernel-version
+        run: |
+          version=$(docker exec "$CONTAINER_NAME" \
+            make -s --no-print-directory -C components_lsdk2412/linux/linux kernelversion)
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
       - name: Build root filesystem
         run: |
           docker exec "$CONTAINER_NAME" /bin/bash -c '
@@ -187,12 +211,29 @@ jobs:
             bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml create-recovery-sdcard-image
           '
 
-      - name: Upload packaged recovery image
-        uses: actions/upload-artifact@v4
+      - name: Create UUU installer
+        run: |
+          docker exec "$CONTAINER_NAME" /bin/bash -c '
+            . setup.env || true
+            UUU_ROOTFS_PREPARED=1 bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml create-uuu-installer
+          '
+
+      - name: Create Debian release package
+        id: release-package
+        env:
+          RELEASE_PACKAGE_NAME: debian-bookworm-${{ steps.kernel-version.outputs.value }}_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}${{ steps.metadata.outputs.ddr_suffix }}-${{ steps.metadata.outputs.short_sha }}-release
+        run: |
+          docker exec --env RELEASE_PACKAGE_NAME "$CONTAINER_NAME" /bin/bash -c '
+            . setup.env || true
+            bld -r debian:${{ matrix.rootfs }} -m ${{ matrix.machine }} -f sdk-var.yml \
+              -B "$RELEASE_PACKAGE_NAME" create-release-package
+          '
+          echo "filename=$RELEASE_PACKAGE_NAME.tar.zst" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Debian release package
+        uses: actions/upload-artifact@v7
         with:
-          name: debian-bookworm-6.6.52_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-${{ steps.short-sha.outputs.value }}
-          path: |
-            build_lsdk2412/images/var-recovery-image-${{ matrix.machine }}.img.zst
-            build_lsdk2412/images/var-recovery-image-${{ matrix.machine }}.img.bmap
+          path: build_lsdk2412/images/release-packages/${{ steps.release-package.outputs.filename }}
+          archive: false
           if-no-files-found: error
           retention-days: 90
