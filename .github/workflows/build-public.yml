@@ -18,6 +18,7 @@ on:
 
 jobs:
   build-flexbuild:
+    name: build-flexbuild (${{ matrix.machine }}, ${{ matrix.rootfs }})
     # Skip the entire job if the repository is private
     if: github.event.repository.private == false
     runs-on: ubuntu-24.04
