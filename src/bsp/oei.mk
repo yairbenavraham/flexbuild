@@ -12,7 +12,8 @@
 #  - DART-MX95 8GB:  lpddr5_8gb_6400mbps_train_timing
 #  - DART-MX95 16GB: lpddr5_16gb_6400mbps_train_timing
 #  - DART-MX95 V2.0 8GB: lpddr5_8gb_4266mbps_train_timing
-OEI_DDR_CONFIG ?= "lpddr5_8gb_6400mbps_train_timing"
+# OEI_DDR_CONFIG ?= "lpddr5_8gb_6400mbps_train_timing"
+OEI_DDR_CONFIG ?= "lpddr5_8gb_4266mbps_train_timing"
 
 oei imx-oei:
 	@[ $${MACHINE:0:5} != imx95 ] && exit || \
