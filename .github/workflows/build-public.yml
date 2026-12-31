@@ -204,7 +204,7 @@ jobs:
       - name: Create Debian release package
         id: release-package
         env:
-          RELEASE_PACKAGE_NAME: debian-bookworm-${{ steps.kernel-version.outputs.value }}_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-fslc-imx-${{ steps.short-sha.outputs.value }}-release
+          RELEASE_PACKAGE_NAME: debian-bookworm-${{ steps.kernel-version.outputs.value }}_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-${{ steps.short-sha.outputs.value }}-release
         run: |
           docker exec --env RELEASE_PACKAGE_NAME "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
