@@ -90,6 +90,8 @@ jobs:
           DDR_RATE: ${{ steps.metadata.outputs.ddr_rate }}
         run: |
           echo "Building ${{ matrix.machine }}:${{ matrix.rootfs }}${DDR_RATE:+ (DDR $DDR_RATE MT/s)}"
+          echo "FlexBuild ref: $GITHUB_REF_NAME"
+          echo "FlexBuild commit: $(git rev-parse HEAD)"
 
       ############################################################
       # Prepare Docker build environment
