@@ -86,6 +86,17 @@ build_distro_rfs_debian() {
         $sudopt chroot $RFSDIR apt-get install -y $extra_server_devel_packages $extra_desktop_devel_packages && \
         $sudopt chroot $RFSDIR apt-get install -t bookworm-backports -y $extra_desktop_devel_packages_backport $extra_server_devel_packages_backport
 
+	if [ "$MACHINE" = imx95-var-dart ]; then
+	    local oei_ddr_config
+	    # Make expands the selected setting, including its default.
+	    # shellcheck disable=SC2016
+	    oei_ddr_config=$(make -s --no-print-directory -f "$FBDIR/src/bsp/oei.mk" \
+	        --eval 'print-oei-ddr-config: ; @printf "%s\n" $(OEI_DDR_CONFIG)' print-oei-ddr-config) || return
+	    if [ "$oei_ddr_config" = lpddr5_8gb_4266mbps_train_timing ]; then
+	        $sudopt chroot "$RFSDIR" apt-get install -y tpm2-tools || return
+	    fi
+	fi
+
 	# Set regulatory.db to use upstream version
 	if [ -e $RFSDIR/lib/firmware/regulatory.db-upstream ]; then
 	    $sudopt chroot $RFSDIR update-alternatives --set regulatory.db /lib/firmware/regulatory.db-upstream
