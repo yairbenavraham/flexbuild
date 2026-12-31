@@ -53,9 +53,22 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Capture short commit SHA
-        id: short-sha
-        run: echo "value=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Capture build metadata
+        id: metadata
+        run: |
+          short_sha=$(git rev-parse --short HEAD)
+          printf 'short_sha=%s\n' "$short_sha" >> "$GITHUB_OUTPUT"
+          [[ "${{ matrix.machine }}" == imx95* ]] || exit 0
+
+          # Make expands OEI_DDR_CONFIG inside the recipe.
+          # shellcheck disable=SC2016
+          ddr_config=$(env -u OEI_DDR_CONFIG make -s --no-print-directory -f src/bsp/oei.mk \
+            --eval 'ci-print-oei-ddr: ; @printf "%s\n" $(OEI_DDR_CONFIG)' ci-print-oei-ddr)
+          if [[ ! "$ddr_config" =~ _([0-9]+)mbps_ ]]; then
+            printf 'Unable to read the DDR rate from OEI_DDR_CONFIG=%s\n' "$ddr_config" >&2
+            exit 1
+          fi
+          printf 'ddr_rate=%s\nddr_suffix=-ddr%s\n' "${BASH_REMATCH[1]}" "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
 
       - name: Register QEMU for arm64
         uses: docker/setup-qemu-action@v3
@@ -73,8 +86,10 @@ jobs:
           df -h /mnt || echo "/mnt not mounted"
 
       - name: Print build information
+        env:
+          DDR_RATE: ${{ steps.metadata.outputs.ddr_rate }}
         run: |
-          echo "Building ${{ matrix.machine }}:${{ matrix.rootfs }}"
+          echo "Building ${{ matrix.machine }}:${{ matrix.rootfs }}${DDR_RATE:+ (DDR $DDR_RATE MT/s)}"
 
       ############################################################
       # Prepare Docker build environment
@@ -204,7 +219,7 @@ jobs:
       - name: Create Debian release package
         id: release-package
         env:
-          RELEASE_PACKAGE_NAME: debian-bookworm-${{ steps.kernel-version.outputs.value }}_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}-${{ steps.short-sha.outputs.value }}-release
+          RELEASE_PACKAGE_NAME: debian-bookworm-${{ steps.kernel-version.outputs.value }}_24.12-${{ matrix.machine }}-${{ matrix.rootfs }}${{ steps.metadata.outputs.ddr_suffix }}-${{ steps.metadata.outputs.short_sha }}-release
         run: |
           docker exec --env RELEASE_PACKAGE_NAME "$CONTAINER_NAME" /bin/bash -c '
             . setup.env || true
