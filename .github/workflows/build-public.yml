@@ -74,7 +74,6 @@ jobs:
       - name: Print build information
         run: |
           echo "Building ${{ matrix.machine }}:${{ matrix.rootfs }}"
-          echo "flexbuild reference: ${{ inputs['flexbuild-ref'] }}"
 
       ############################################################
       # Prepare Docker build environment
