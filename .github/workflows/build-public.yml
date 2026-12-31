@@ -35,7 +35,7 @@ jobs:
       # GitHub-hosted runners expose additional space under /mnt.
       # Replace the default workspace with a symlink to gain ~30 GB.
       - name: Setup workspace on GitHub-hosted runner using /mnt with more storage
-        if: "!contains(runner.labels, 'self-hosted')"
+        if: runner.environment == 'github-hosted'
         run: |
           echo "Redirecting workspace to /mnt/work"
           sudo mkdir -p /mnt/work
