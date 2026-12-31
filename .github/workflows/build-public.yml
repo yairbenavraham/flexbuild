@@ -41,7 +41,7 @@ jobs:
           sudo mkdir -p /mnt/work
           sudo rm -rf "$GITHUB_WORKSPACE"
           sudo ln -s /mnt/work "$GITHUB_WORKSPACE"
-          sudo chown -R $USER:$USER /mnt/work
+          sudo chown -R "$USER:$USER" /mnt/work
 
       - name: Refresh APT and install flexbuild deps
         run: |
@@ -54,7 +54,7 @@ jobs:
 
       - name: Capture short commit SHA
         id: short-sha
-        run: echo "value=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+        run: echo "value=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Register QEMU for arm64
         uses: docker/setup-qemu-action@v3
@@ -90,7 +90,7 @@ jobs:
       - name: Save container name to variable
         run: |
           . setup.env || true
-          echo "CONTAINER_NAME=fbdebian" >> $GITHUB_ENV
+          echo "CONTAINER_NAME=fbdebian" >> "$GITHUB_ENV"
 
       # Show current Docker state before launching the container
       - name: List images and containers pre-run
